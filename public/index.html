@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Front Inbox Manager</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#111;--s:#1c1c1e;--s2:#252528;--bdr:#2e2e30;--txt:#f0f0f0;--mut:#888;--acc:#4a9eff;--red:#e05252;--grn:#3db87a;--amb:#e0a840}
+    body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px}
+
+    header{background:var(--s);border-bottom:1px solid var(--bdr);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    header h1{font-size:18px;font-weight:700} header h1 b{color:var(--acc)}
+    #status{font-size:13px;color:var(--mut)}
+
+    .tabs{background:var(--s);border-bottom:1px solid var(--bdr);padding:0 24px;display:flex}
+    .tab{background:0;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:12px 20px;cursor:pointer;border-bottom:2px solid transparent}
+    .tab:hover{color:var(--txt)} .tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+    .pane{display:none;padding:20px 24px} .pane.on{display:block}
+
+    .row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+    select,.row input[type=text]{background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--txt);padding:8px 12px;font:inherit;font-size:13px}
+    select{cursor:pointer;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23888' d='M1 3l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+    .row input[type=text]{flex:1;min-width:160px} input:focus,select:focus{outline:0;border-color:var(--acc)} input::placeholder{color:var(--mut)}
+
+    .b{border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;padding:8px 16px;cursor:pointer;white-space:nowrap}
+    .b:disabled{opacity:.4;cursor:not-allowed} .b:not(:disabled):hover{filter:brightness(1.15)}
+    .bd{background:var(--red);color:#fff} .ba{background:#7a5c00;color:#fff} .bg{background:#1a7a3a;color:#fff}
+    .bh{background:var(--s2);color:var(--txt);border:1px solid var(--bdr)} .bx{padding:2px 8px;font-size:11px;border-radius:4px}
+
+    /* Stats */
+    .stats{display:flex;gap:12px;margin-bottom:14px}
+    .st{background:var(--s);border:1px solid var(--bdr);border-radius:8px;padding:10px 18px;cursor:pointer;transition:border-color .15s}
+    .st:hover{border-color:#555} .st.on{border-color:var(--acc)}
+    .sn{font-size:24px;font-weight:800;line-height:1} .sl{font-size:10px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:1px}
+    .sn-g{color:var(--grn)} .sn-a{color:var(--amb)} .sn-r{color:var(--red)}
+
+    /* Progress */
+    #prog{display:none;margin-bottom:14px;background:var(--s);border-radius:8px;padding:14px 16px;border:1px solid var(--bdr)}
+    #prog.on{display:block}
+    #ptxt{font-size:13px;font-weight:600;margin-bottom:6px}
+    #pout{width:100%;height:8px;background:var(--s2);border-radius:4px;overflow:hidden}
+    #pin{height:100%;background:var(--grn);border-radius:4px;transition:width .15s;width:0%}
+
+    /* Email list */
+    #list{display:flex;flex-direction:column;gap:2px}
+    .er{display:grid;grid-template-columns:28px 70px minmax(0,1fr) 180px 280px;align-items:center;gap:8px;background:var(--s);border:1px solid var(--bdr);border-radius:6px;padding:8px 12px}
+    .er:hover{border-color:#444} .er.sel{border-color:var(--acc);background:#0d1f35}
+    .er input[type=checkbox]{cursor:pointer;accent-color:var(--acc)}
+    .badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:4px;text-align:center;display:inline-block}
+    .bj{background:#2a1010;color:var(--red)} .bp{background:#2a2010;color:var(--amb)} .bl{background:#0f2a1a;color:var(--grn)}
+    .subj{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+    .sndr{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .acts{display:flex;gap:4px;justify-content:flex-end}
+    .bv{background:#5a3fa8;color:#fff} /* violet for Draft */
+
+    .empty{text-align:center;padding:60px;color:var(--mut)} .empty h3{color:var(--txt);margin-bottom:8px}
+    .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+    @keyframes sp{to{transform:rotate(360deg)}}
+
+    /* Senders */
+    #stbl{width:100%;border-collapse:collapse;font-size:13px}
+    #stbl th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mut);border-bottom:1px solid var(--bdr)}
+    #stbl td{padding:12px 14px;border-bottom:1px solid var(--bdr)} #stbl tr:hover td{background:var(--s2)} #stbl input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
+
+    #toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:12px 20px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:translateY(80px);opacity:0;transition:transform .25s,opacity .25s;z-index:200;max-width:360px}
+    #toast.show{transform:translateY(0);opacity:1} .ts{border-color:var(--grn)!important;color:var(--grn)} .te{border-color:var(--red)!important;color:var(--red)}
+
+    @media(max-width:900px){.er{grid-template-columns:28px 70px minmax(0,1fr) 180px} .sndr{display:none}}
+  </style>
+</head>
+<body>
+<header><h1>Front <b>Inbox</b> Manager</h1><div id="status">Loading…</div></header>
+<nav class="tabs">
+  <button class="tab on" data-t="inbox">Inbox</button>
+  <button class="tab" data-t="senders">Spam Senders <span id="sbdg"></span></button>
+</nav>
+
+<section id="p-inbox" class="pane on">
+  <div class="stats">
+    <div class="st on" data-f="all"><span class="sn" id="na">—</span><span class="sl">Total</span></div>
+    <div class="st" data-f="Legit"><span class="sn sn-g" id="nl">—</span><span class="sl">Legit</span></div>
+    <div class="st" data-f="Promo"><span class="sn sn-a" id="np">—</span><span class="sl">Promo</span></div>
+    <div class="st" data-f="Junk"><span class="sn sn-r" id="nj">—</span><span class="sl">Junk</span></div>
+  </div>
+  <div class="row">
+    <select id="inbox"><option>Loading…</option></select>
+    <input type="text" id="q" placeholder="Search subject or sender…">
+  </div>
+  <div class="row">
+    <button class="b bd" id="nuke-j">Archive All Junk</button>
+    <button class="b ba" id="nuke-p">Archive All Promo</button>
+    <button class="b bd bh" id="arch-sel" disabled>Archive Selected (0)</button>
+    <div style="flex:1"></div>
+    <button class="b bh" id="refresh">Refresh</button>
+  </div>
+  <div id="prog"><div id="ptxt">Archiving…</div><div id="pout"><div id="pin"></div></div></div>
+  <div class="row" style="margin-bottom:8px"><input type="checkbox" id="ckall"><label for="ckall" style="cursor:pointer;font-size:13px;color:var(--mut)">Select all visible</label></div>
+  <div id="list"><div class="empty"><span class="spin"></span></div></div>
+</section>
+
+<section id="p-senders" class="pane">
+  <div class="row">
+    <button class="b bd" id="unsub-sel" disabled>Archive All from Selected (0)</button>
+    <button class="b bh" id="clr-senders">Clear List</button>
+  </div>
+  <table id="stbl">
+    <thead><tr><th><input type="checkbox" id="ckall-s"></th><th>Sender</th><th>Count</th><th>Last Flagged</th><th>Actions</th></tr></thead>
+    <tbody id="stbody"><tr><td colspan="5" style="text-align:center;padding:40px;color:var(--mut)">No flagged senders.</td></tr></tbody>
+  </table>
+</section>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════ STATE ═══════════════════
+let convos = [];
+let flagged = {};   // localStorage: { email: { count, last } }
+let overrides = {}; // localStorage: { convoId: 'Legit'|'Junk'|'Promo' }
+let inbox = 'inb_7vznw';
+let filter = 'all';
+let archiving = false;
+
+// ═══════════════════ CLASSIFY ═══════════════════
+const JUNK_DOMAINS = new Set([
+  // Email service / automation platforms
+  'replit.com','mail.replit.com','e1.theathletic.com','mail.zapier.com',
+  'emdeals.michaels.com','einstaslim.com','newsletters.fubo.tv','em.angi.com',
+  'messaging.squareup.com','trysamcart.com','athletechnews.com',
+  'innovations.samsungusa.com','vimeo.com','na.netsuite.com','promotion.overstock.com',
+  'welcome.americanexpress.com','svsports.com','globalawakening.com',
+  'shop.tiktok.com','mail.vresp.com','e.uline.com','stickermule.com',
+  'mail.instagram.com','substack.com','link.com','robinhood.com','actionvfx.com',
+  'mail.shopify.com','mariawendt.com','mailchimpapp.com','intuit.com','mailchimp.com',
+  'constantcontact.com','sendgrid.net','hubspot.com','klaviyo.com','drip.com',
+  'activecampaign.com','convertkit.com','ealerts.bankofamerica.com',
+  'vistaprint.com','mail.vistaprint.com','experian.com','paypal.com','stripe.com',
+  // New from inbox review
+  'sf-notifications.com','delighted.com','shopifyemail.com','t.shopifyemail.com',
+  'customer-mail.smile.io','smile.io','customer-mail.sm','tradefan.com',
+  'tryhighseas.com','bondsports.co','c-levelfocus.com','northernmtg.com',
+  'coreblueinkgo.com','michigancdc.org','promo.grceducators.us','grceducators.us',
+  'usemarketingplatform.com','usemarketingpl','techniquedriven.com',
+  // Common automation domains
+  'amazonses.com','sparkpostmail.com','mandrillapp.com','postmarkapp.com',
+  'sendinblue.com','mailerlite.com','aweber.com','getresponse.com',
+  'salesforceiq.com','marketo.com','pardot.com','eloqua.com','mailgun.org',
+  'cmail19.com','cmail20.com','rs6.net','rsgsv.net','list-manage.com',
+]);
+
+const JUNK_SENDER = ['noreply','no-reply','no_reply','donotreply','do-not-reply',
+  'notifications@','alerts@','receipts@','receipts+','billing@','newsletter@',
+  'mailer@','marketing@','automated@','bounce@','updates@','news@','promo@',
+  'offers@','deals@','campaigns@','hello@frontapp','support@techniquedriven',
+  'service@paypal','onlinebanking@','americanexpress@',
+];
+
+const SPAM_PATTERNS = ['capitallocexpress','beacongatecapital','guardianlocchoice',
+  'guardiancapitalway','harboraxisfunding','mastersfinancialgroup',
+  'clear_business_loans','madison_funding','retail_funding','credit_capital',
+  'business loc','credit review','cash advance','quick funding','pre-approved',
+  'loc-','funding te','explore ne','reminder: review',
+];
+
+const PROMO_SUBJ = ['% off','off entire','flash sale','limited time','act now',
+  'last chance','exclusive deal','coupon','free shipping','hurry','expires',
+  'don\'t miss','today only','clearance','bogo','extra 10%','extra 20%',
+  'extra 40%','$50 off','our treat',
+];
+
+// Personal email domains — always classify as Legit
+const PERSONAL_DOMAINS = new Set(['gmail.com','yahoo.com','icloud.com','hotmail.com',
+  'outlook.com','aol.com','me.com','live.com','possibletraining.com',
+  'dreamloudlyteam.com','techniquedriven.com','integratorx.io','xpnd.co',
+]);
+
+function classify(c) {
+  if (overrides[c.id]) return overrides[c.id];
+
+  const handle = (c.recipient?.handle || '').toLowerCase();
+  const name = (c.recipient?.name || '').toLowerCase();
+  const subj = (c.subject || '').toLowerCase();
+  const domain = handle.includes('@') ? handle.split('@').pop() : '';
+
+  // Spam loan/funding → always Junk
+  if (SPAM_PATTERNS.some(p => handle.includes(p) || name.includes(p) || subj.includes(p))) return 'Junk';
+
+  // Personal domain senders → always Legit
+  if (PERSONAL_DOMAINS.has(domain)) return 'Legit';
+
+  // Known junk domains (exact or subdomain match)
+  if (JUNK_DOMAINS.has(domain)) return 'Junk';
+  for (const d of JUNK_DOMAINS) { if (domain.endsWith('.' + d)) return 'Junk'; }
+
+  // Junk sender patterns
+  if (JUNK_SENDER.some(p => handle.includes(p))) return 'Junk';
+
+  // Promo subject keywords
+  if (PROMO_SUBJ.some(kw => subj.includes(kw))) return 'Promo';
+
+  // High-volume non-personal senders → Promo
+  if (!PERSONAL_DOMAINS.has(domain)) {
+    const count = convos.filter(x => (x.recipient?.handle || '').toLowerCase() === handle).length;
+    if (count > 5) return 'Promo';
+  }
+
+  return 'Legit';
+}
+
+function sender(c) { return c.recipient?.handle || c.recipient?.name || '?'; }
+
+// ═══════════════════ STORAGE ═══════════════════
+function load() {
+  try { flagged = JSON.parse(localStorage.getItem('f_flag') || '{}'); } catch { flagged = {}; }
+  try { overrides = JSON.parse(localStorage.getItem('f_over') || '{}'); } catch { overrides = {}; }
+}
+function saveF() { localStorage.setItem('f_flag', JSON.stringify(flagged)); }
+function saveO() { localStorage.setItem('f_over', JSON.stringify(overrides)); }
+
+// ═══════════════════ API ═══════════════════
+async function loadInboxes() {
+  const r = await fetch('/api/inboxes').then(r => r.json());
+  const sel = $('inbox');
+  sel.innerHTML = '';
+  (r._results || []).sort((a,b) => a.id==='inb_7vznw'?-1:b.id==='inb_7vznw'?1:a.name.localeCompare(b.name))
+    .forEach(i => { const o = document.createElement('option'); o.value=i.id; o.textContent=i.name+(i.send_as?` — ${i.send_as}`:''); if(i.id===inbox)o.selected=true; sel.appendChild(o); });
+}
+
+async function fetchConvos() {
+  if (archiving) return; // don't reload mid-archive
+  status('<span class="spin"></span> Loading…');
+  const r = await fetch(`/api/conversations?inboxId=${inbox}`);
+  const d = await r.json();
+  if (!r.ok) { status('Error'); toast(d.message||'Failed','e'); return; }
+  convos = (d._results||[]).map(c => ({ ...c, _s: sender(c) }));
+  convos.forEach(c => c._cat = classify(c));
+  status(`${convos.length} emails${d._hasMore?' (first 2000)':''}`);
+  stats(); render();
+}
+
+// ─── Streaming archive via POST ───────────────────────────────────────────
+async function streamArchive(ids) {
+  if (!ids.length) return;
+  archiving = true;
+  const prog = $('prog'), ptxt = $('ptxt'), pin = $('pin');
+  prog.classList.add('on');
+  pin.style.width = '0%';
+  ptxt.textContent = `Archiving 0 / ${ids.length}…`;
+
+  // Disable action buttons during archive
+  $$('.b').forEach(b => { if (!b.id.includes('refresh')) b.disabled = true; });
+
+  return new Promise(resolve => {
+    // Use fetch + ReadableStream instead of EventSource (supports POST)
+    fetch('/api/bulk-archive', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids }),
+    }).then(async response => {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // keep incomplete line
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          try {
+            const d = JSON.parse(line.slice(6));
+            const pct = Math.round((d.archived + d.failed) / d.total * 100);
+            pin.style.width = pct + '%';
+            ptxt.textContent = `Archiving ${d.archived + d.failed} / ${d.total}…`;
+
+            if (d.done) {
+              // Remove archived from local state
+              const idSet = new Set(ids);
+              convos = convos.filter(c => !idSet.has(c.id));
+              prog.classList.remove('on');
+              stats(); render();
+              toast(`Archived ${d.archived}${d.failed ? `, ${d.failed} failed` : ''}`, d.failed ? 'e' : 's');
+              archiving = false;
+              $$('.b').forEach(b => b.disabled = false);
+              updateSelBtn();
+
+              // Auto-reload if we cleared most of the list
+              if (convos.length < 200) {
+                setTimeout(() => fetchConvos(), 500);
+              }
+              resolve(d);
+              return;
+            }
+          } catch {}
+        }
+      }
+
+      // Stream ended without done event (connection lost)
+      prog.classList.remove('on');
+      archiving = false;
+      $$('.b').forEach(b => b.disabled = false);
+      toast('Archive interrupted — hit Refresh', 'e');
+      resolve({ error: true });
+    }).catch(err => {
+      prog.classList.remove('on');
+      archiving = false;
+      $$('.b').forEach(b => b.disabled = false);
+      toast('Archive failed: ' + err.message, 'e');
+      resolve({ error: true });
+    });
+  });
+}
+
+// ═══════════════════ RENDER ═══════════════════
+function visible() {
+  const q = $('q').value.toLowerCase();
+  return convos.filter(c => {
+    if (filter !== 'all' && c._cat !== filter) return false;
+    if (q && !(c.subject||'').toLowerCase().includes(q) && !c._s.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function render() {
+  const el = $('list'), vis = visible();
+  if (!vis.length) { el.innerHTML = `<div class="empty"><h3>${convos.length?'No matches':'Inbox empty'}</h3></div>`; updateSelBtn(); return; }
+
+  el.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  vis.forEach(c => {
+    const r = document.createElement('div');
+    r.className = 'er'; r.dataset.id = c.id;
+    const bc = c._cat==='Junk'?'bj':c._cat==='Promo'?'bp':'bl';
+    r.innerHTML = `<input type=checkbox data-id="${c.id}">
+      <span class="badge ${bc}">${c._cat}</span>
+      <div class="subj" title="${esc(c.subject||'')}">${esc(c.subject||'(no subject)')}</div>
+      <div class="sndr" title="${esc(c._s)}">${esc(c._s)}</div>
+      <div class="acts">
+        ${c._cat==='Legit'?`<button class="b bv bx dr" data-id="${c.id}" title="Draft reply with Claude">✨ Draft</button>`:''}
+        ${c._cat!=='Legit'?`<button class="b bg bx mk" data-id="${c.id}" data-to="Legit">Legit</button>`:''}
+        ${c._cat!=='Junk'?`<button class="b bd bx mk" data-id="${c.id}" data-to="Junk">Junk</button>`:''}
+        <button class="b bh bx fl" data-s="${esc(c._s)}">Flag</button>
+        <button class="b bd bx ar" data-id="${c.id}">Archive</button>
+      </div>`;
+    const chk = r.querySelector('input');
+    chk.onchange = () => { r.classList.toggle('sel', chk.checked); updateSelBtn(); };
+    frag.appendChild(r);
+  });
+  el.appendChild(frag);
+
+  // Delegated clicks
+  el.onclick = async e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+
+    if (btn.classList.contains('mk')) {
+      overrides[btn.dataset.id] = btn.dataset.to; saveO();
+      const c = convos.find(x => x.id === btn.dataset.id);
+      if (c) { c._cat = btn.dataset.to; stats(); render(); }
+      toast(`→ ${btn.dataset.to}`, 's');
+    }
+    if (btn.classList.contains('fl')) {
+      const s = btn.dataset.s;
+      if (!s || s==='?') return;
+      if (!flagged[s]) flagged[s] = { count:0, last:null };
+      flagged[s].count++; flagged[s].last = new Date().toISOString();
+      saveF(); renderSenders(); senderBadge(); toast(`Flagged ${s}`, 's');
+    }
+    if (btn.classList.contains('ar')) {
+      const row = btn.closest('.er');
+      row.style.opacity = '.3';
+      const r = await fetch(`/api/conversations/${btn.dataset.id}/archive`, { method:'PATCH' });
+      if (r.ok) { convos = convos.filter(c => c.id !== btn.dataset.id); stats(); render(); }
+      else { row.style.opacity = ''; toast('Failed', 'e'); }
+    }
+    if (btn.classList.contains('dr')) {
+      const tone = prompt('Tone? (professional / friendly / brief)', 'professional') || 'professional';
+      const extra = prompt('Any extra instructions for Claude? (optional)', '') || '';
+      const originalText = btn.textContent;
+      btn.textContent = '…drafting';
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/conversations/${btn.dataset.id}/draft-reply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tone, customInstructions: extra }),
+        });
+        const d = await r.json();
+        if (r.ok) {
+          toast('✨ Draft saved in Front — open the conversation to edit and send', 's');
+          btn.textContent = '✓ Drafted';
+          setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 3000);
+        } else {
+          const msg = d.error || 'Draft failed';
+          if (d.preview) {
+            // Show the preview so work isn't lost
+            alert(`Draft saved failed but here's what Claude wrote:\n\n${d.preview}\n\nError: ${msg}`);
+          } else {
+            toast(msg, 'e');
+          }
+          btn.textContent = originalText;
+          btn.disabled = false;
+        }
+      } catch (err) {
+        toast('Draft error: ' + err.message, 'e');
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+  };
+  updateSelBtn();
+}
+
+function stats() {
+  const ct = { Legit:0, Promo:0, Junk:0 };
+  convos.forEach(c => { if(ct[c._cat]!==undefined) ct[c._cat]++; });
+  $('na').textContent = convos.length;
+  $('nl').textContent = ct.Legit;
+  $('np').textContent = ct.Promo;
+  $('nj').textContent = ct.Junk;
+}
+
+function updateSelBtn() {
+  const n = $$('#list input:checked').length;
+  $('arch-sel').textContent = `Archive Selected (${n})`;
+  $('arch-sel').disabled = n === 0 || archiving;
+}
+
+// ═══════════════════ SENDERS ═══════════════════
+function renderSenders() {
+  const tb = $('stbody');
+  const ents = Object.entries(flagged).sort((a,b) => b[1].count - a[1].count);
+  if (!ents.length) { tb.innerHTML = '<tr><td colspan=5 style="text-align:center;padding:40px;color:var(--mut)">No flagged senders.</td></tr>'; updateUnsub(); return; }
+  tb.innerHTML = '';
+  ents.forEach(([em, info]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type=checkbox data-e="${esc(em)}"></td><td>${esc(em)}</td><td>${info.count}</td><td>${info.last?new Date(info.last).toLocaleDateString():'—'}</td>
+      <td><button class="b bd bx as" data-e="${esc(em)}">Archive All</button> <button class="b bh bx rs" data-e="${esc(em)}">Remove</button></td>`;
+    tr.querySelector('.as').onclick = () => archiveSender(em);
+    tr.querySelector('.rs').onclick = () => { delete flagged[em]; saveF(); renderSenders(); senderBadge(); };
+    tr.querySelector('input').onchange = updateUnsub;
+    tb.appendChild(tr);
+  });
+  updateUnsub();
+}
+
+function updateUnsub() {
+  const n = $$('#stbody input:checked').length;
+  $('unsub-sel').textContent = `Archive All from Selected (${n})`;
+  $('unsub-sel').disabled = n === 0;
+}
+function senderBadge() { $('sbdg').textContent = Object.keys(flagged).length ? `(${Object.keys(flagged).length})` : ''; }
+
+async function archiveSender(email) {
+  const ids = convos.filter(c => c._s.toLowerCase() === email.toLowerCase()).map(c => c.id);
+  if (!ids.length) { toast(`No emails from ${email}`, 's'); return; }
+  await streamArchive(ids);
+}
+
+// ═══════════════════ UTIL ═══════════════════
+function $(id) { return document.getElementById(id); }
+function $$(sel) { return [...document.querySelectorAll(sel)]; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function status(h) { $('status').innerHTML = h; }
+let _t; function toast(m, t='s') { const e=$('toast'); e.textContent=m; e.className=`show ${t==='s'?'ts':'te'}`; clearTimeout(_t); _t=setTimeout(()=>e.className='',3000); }
+
+// ═══════════════════ EVENTS ═══════════════════
+$$('.tab').forEach(t => t.onclick = () => {
+  $$('.tab').forEach(x => x.classList.remove('on'));
+  $$('.pane').forEach(x => x.classList.remove('on'));
+  t.classList.add('on');
+  $('p-'+t.dataset.t).classList.add('on');
+});
+
+$$('.st').forEach(s => s.onclick = () => {
+  filter = s.dataset.f;
+  $$('.st').forEach(x => x.classList.remove('on'));
+  s.classList.add('on');
+  render();
+});
+
+$('inbox').onchange = function() { inbox = this.value; fetchConvos(); };
+$('q').oninput = render;
+$('refresh').onclick = fetchConvos;
+
+$('ckall').onchange = function() {
+  $$('#list input[type=checkbox]').forEach(c => { c.checked = this.checked; c.closest('.er').classList.toggle('sel', this.checked); });
+  updateSelBtn();
+};
+
+$('arch-sel').onclick = () => {
+  const ids = $$('#list input:checked').map(c => c.dataset.id);
+  if (ids.length) { $('ckall').checked = false; streamArchive(ids); }
+};
+
+$('nuke-j').onclick = () => {
+  const ids = convos.filter(c => c._cat==='Junk').map(c => c.id);
+  if (!ids.length) return toast('No junk','s');
+  streamArchive(ids);
+};
+
+$('nuke-p').onclick = () => {
+  const ids = convos.filter(c => c._cat==='Promo').map(c => c.id);
+  if (!ids.length) return toast('No promos','s');
+  streamArchive(ids);
+};
+
+$('ckall-s').onchange = function() { $$('#stbody input[type=checkbox]').forEach(c => c.checked = this.checked); updateUnsub(); };
+$('unsub-sel').onclick = async () => {
+  const emails = $$('#stbody input:checked').map(c => c.dataset.e);
+  for (const e of emails) await archiveSender(e);
+  $('ckall-s').checked = false; renderSenders();
+};
+$('clr-senders').onclick = () => { if(Object.keys(flagged).length && confirm('Clear all?')) { flagged={}; saveF(); renderSenders(); senderBadge(); }};
+
+// ═══════════════════ INIT ═══════════════════
+(async () => {
+  load(); renderSenders(); senderBadge();
+  await loadInboxes();
+  await fetchConvos();
+})();
+</script>
+</body>
+</html>

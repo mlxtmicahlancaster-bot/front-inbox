@@ -1,0 +1,19 @@
+{
+  "name": "front-inbox-manager",
+  "version": "1.0.0",
+  "description": "Local Front inbox triage tool — classifies, archives, and flags spam senders",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.89.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
