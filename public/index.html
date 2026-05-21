@@ -3,15 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Front Inbox Manager</title>
+  <title>Front Autopilot</title>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{--bg:#111;--s:#1c1c1e;--s2:#252528;--bdr:#2e2e30;--txt:#f0f0f0;--mut:#888;--acc:#4a9eff;--red:#e05252;--grn:#3db87a;--amb:#e0a840}
+    :root{--bg:#111;--s:#1c1c1e;--s2:#252528;--bdr:#2e2e30;--txt:#f0f0f0;--mut:#888;--acc:#4a9eff;--red:#e05252;--grn:#3db87a;--amb:#e0a840;--vio:#8a6fd8}
     body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:14px}
 
-    header{background:var(--s);border-bottom:1px solid var(--bdr);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+    header{background:var(--s);border-bottom:1px solid var(--bdr);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:16px}
     header h1{font-size:18px;font-weight:700} header h1 b{color:var(--acc)}
+    .hr{display:flex;align-items:center;gap:16px}
     #status{font-size:13px;color:var(--mut)}
+
+    .ap{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+    .sw{position:relative;width:42px;height:24px;background:var(--s2);border:1px solid var(--bdr);border-radius:12px;cursor:pointer;transition:background .15s}
+    .sw::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
+    .sw.on{background:#16361f;border-color:var(--grn)} .sw.on::after{transform:translateX(18px);background:var(--grn)}
+    .ap-lbl{color:var(--mut)} .ap-lbl.on{color:var(--grn)}
 
     .tabs{background:var(--s);border-bottom:1px solid var(--bdr);padding:0 24px;display:flex}
     .tab{background:0;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:12px 20px;cursor:pointer;border-bottom:2px solid transparent}
@@ -22,92 +29,162 @@
     .row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
     select,.row input[type=text]{background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--txt);padding:8px 12px;font:inherit;font-size:13px}
     select{cursor:pointer;appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23888' d='M1 3l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
-    .row input[type=text]{flex:1;min-width:160px} input:focus,select:focus{outline:0;border-color:var(--acc)} input::placeholder{color:var(--mut)}
+    .row input[type=text]{flex:1;min-width:160px} input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc)} input::placeholder{color:var(--mut)}
 
     .b{border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;padding:8px 16px;cursor:pointer;white-space:nowrap}
     .b:disabled{opacity:.4;cursor:not-allowed} .b:not(:disabled):hover{filter:brightness(1.15)}
     .bd{background:var(--red);color:#fff} .ba{background:#7a5c00;color:#fff} .bg{background:#1a7a3a;color:#fff}
-    .bh{background:var(--s2);color:var(--txt);border:1px solid var(--bdr)} .bx{padding:2px 8px;font-size:11px;border-radius:4px}
+    .bh{background:var(--s2);color:var(--txt);border:1px solid var(--bdr)} .bx{padding:4px 10px;font-size:12px;border-radius:5px}
+    .bv{background:#5a3fa8;color:#fff}
 
-    /* Stats */
-    .stats{display:flex;gap:12px;margin-bottom:14px}
-    .st{background:var(--s);border:1px solid var(--bdr);border-radius:8px;padding:10px 18px;cursor:pointer;transition:border-color .15s}
-    .st:hover{border-color:#555} .st.on{border-color:var(--acc)}
+    .stats{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+    .st{background:var(--s);border:1px solid var(--bdr);border-radius:8px;padding:10px 18px}
     .sn{font-size:24px;font-weight:800;line-height:1} .sl{font-size:10px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:1px}
     .sn-g{color:var(--grn)} .sn-a{color:var(--amb)} .sn-r{color:var(--red)}
 
-    /* Progress */
+    .banner{background:var(--s);border:1px solid var(--bdr);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .banner.warn{border-color:var(--amb)} .banner.go{border-color:var(--grn)}
+    .banner b{color:var(--txt)}
+
     #prog{display:none;margin-bottom:14px;background:var(--s);border-radius:8px;padding:14px 16px;border:1px solid var(--bdr)}
     #prog.on{display:block}
     #ptxt{font-size:13px;font-weight:600;margin-bottom:6px}
     #pout{width:100%;height:8px;background:var(--s2);border-radius:4px;overflow:hidden}
     #pin{height:100%;background:var(--grn);border-radius:4px;transition:width .15s;width:0%}
 
-    /* Email list */
-    #list{display:flex;flex-direction:column;gap:2px}
-    .er{display:grid;grid-template-columns:28px 70px minmax(0,1fr) 180px 280px;align-items:center;gap:8px;background:var(--s);border:1px solid var(--bdr);border-radius:6px;padding:8px 12px}
-    .er:hover{border-color:#444} .er.sel{border-color:var(--acc);background:#0d1f35}
-    .er input[type=checkbox]{cursor:pointer;accent-color:var(--acc)}
-    .badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:4px;text-align:center;display:inline-block}
-    .bj{background:#2a1010;color:var(--red)} .bp{background:#2a2010;color:var(--amb)} .bl{background:#0f2a1a;color:var(--grn)}
+    .list{display:flex;flex-direction:column;gap:8px}
+    .card{background:var(--s);border:1px solid var(--bdr);border-radius:8px;padding:12px 14px}
+    .card.sent{opacity:.5}
+    .ch{display:grid;grid-template-columns:24px auto minmax(0,1fr) 90px auto;align-items:center;gap:10px}
+    .ck{cursor:pointer;accent-color:var(--acc);width:16px;height:16px}
+    .card.sel{border-color:var(--acc);background:#0d1f35}
+    #selbar{align-items:center} #selbar label{cursor:pointer;color:var(--mut);font-size:13px}
+    .badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:4px;text-align:center}
+    .bj{background:#2a1010;color:var(--red)} .bp{background:#2a2010;color:var(--amb)} .bl{background:#0f2a1a;color:var(--grn)} .bn{background:#15233a;color:var(--acc)}
+    .conf{font-size:10px;color:var(--mut);margin-left:6px}
     .subj{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-    .sndr{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .acts{display:flex;gap:4px;justify-content:flex-end}
-    .bv{background:#5a3fa8;color:#fff} /* violet for Draft */
+    .sndr{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+    .date{font-size:11px;color:var(--mut);white-space:nowrap;text-align:right}
+    .cacts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+
+    .body{margin-top:10px;border-top:1px solid var(--bdr);padding-top:10px;font-size:13px;line-height:1.55;color:#ccc;white-space:pre-wrap;max-height:340px;overflow:auto}
+    .body .msg{padding:8px 0;border-bottom:1px solid var(--bdr)} .body .msg:last-child{border-bottom:0}
+    .body .mh{font-size:11px;color:var(--mut);margin-bottom:4px} .body .mh b{color:var(--txt)}
+    .body .out{color:var(--acc)}
+    .draft{margin-top:10px;border-top:1px solid var(--bdr);padding-top:10px}
+    .dstat{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+    .dstat .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+    .dot-r{background:var(--grn)} .dot-e{background:var(--red)}
+    textarea{width:100%;min-height:120px;background:var(--s2);border:1px solid var(--bdr);border-radius:6px;color:var(--txt);padding:10px 12px;font:inherit;font-size:13px;line-height:1.5;resize:vertical}
+    .dacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 
     .empty{text-align:center;padding:60px;color:var(--mut)} .empty h3{color:var(--txt);margin-bottom:8px}
-    .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+    .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:middle}
     @keyframes sp{to{transform:rotate(360deg)}}
 
-    /* Senders */
     #stbl{width:100%;border-collapse:collapse;font-size:13px}
     #stbl th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mut);border-bottom:1px solid var(--bdr)}
-    #stbl td{padding:12px 14px;border-bottom:1px solid var(--bdr)} #stbl tr:hover td{background:var(--s2)} #stbl input[type=checkbox]{accent-color:var(--acc);cursor:pointer}
+    #stbl td{padding:10px 14px;border-bottom:1px solid var(--bdr)} #stbl tr:hover td{background:var(--s2)}
+    .dmn{font-weight:600}
+    .pill{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:4px}
+    .pill-g{background:#0f2a1a;color:var(--grn)} .pill-r{background:#2a1010;color:var(--red)} .pill-b{background:#15233a;color:var(--acc)} .pill-n{background:var(--s2);color:var(--mut)} .pill-p{background:#1a2a2a;color:#5fd0c0}
 
     #toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--bdr);border-radius:8px;padding:12px 20px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:translateY(80px);opacity:0;transition:transform .25s,opacity .25s;z-index:200;max-width:360px}
     #toast.show{transform:translateY(0);opacity:1} .ts{border-color:var(--grn)!important;color:var(--grn)} .te{border-color:var(--red)!important;color:var(--red)}
-
-    @media(max-width:900px){.er{grid-template-columns:28px 70px minmax(0,1fr) 180px} .sndr{display:none}}
   </style>
 </head>
 <body>
-<header><h1>Front <b>Inbox</b> Manager</h1><div id="status">Loading…</div></header>
+<header>
+  <h1>Front <b>Autopilot</b></h1>
+  <div class="hr">
+    <div class="ap">
+      <span class="ap-lbl" id="apLbl">Autopilot off</span>
+      <div class="sw" id="apSw" title="When on: confirmed-spam senders auto-archive, and legit mail gets auto-drafted replies"></div>
+    </div>
+    <div id="status">Loading…</div>
+  </div>
+</header>
 <nav class="tabs">
-  <button class="tab on" data-t="inbox">Inbox</button>
-  <button class="tab" data-t="senders">Spam Senders <span id="sbdg"></span></button>
+  <button class="tab on" data-t="inbox">Inbox <span id="ibdg"></span></button>
+  <button class="tab" data-t="respond">Respond <span id="rsbdg"></span></button>
+  <button class="tab" data-t="review">Review <span id="rbdg"></span></button>
+  <button class="tab" data-t="senders">Senders <span id="sbdg"></span></button>
 </nav>
 
+<!-- ─────────── INBOX ─────────── -->
 <section id="p-inbox" class="pane on">
   <div class="stats">
-    <div class="st on" data-f="all"><span class="sn" id="na">—</span><span class="sl">Total</span></div>
-    <div class="st" data-f="Legit"><span class="sn sn-g" id="nl">—</span><span class="sl">Legit</span></div>
-    <div class="st" data-f="Promo"><span class="sn sn-a" id="np">—</span><span class="sl">Promo</span></div>
-    <div class="st" data-f="Junk"><span class="sn sn-r" id="nj">—</span><span class="sl">Junk</span></div>
+    <div class="st"><span class="sn sn-g" id="nLegit">—</span><span class="sl">In inbox</span></div>
+    <div class="st"><span class="sn sn-a" id="nReview">—</span><span class="sl">Flagged for review</span></div>
+    <div class="st"><span class="sn sn-a" id="nDraft">—</span><span class="sl">Drafts ready</span></div>
   </div>
+  <div id="banner" class="banner warn"></div>
   <div class="row">
     <select id="inbox"><option>Loading…</option></select>
     <input type="text" id="q" placeholder="Search subject or sender…">
-  </div>
-  <div class="row">
-    <button class="b bd" id="nuke-j">Archive All Junk</button>
-    <button class="b ba" id="nuke-p">Archive All Promo</button>
-    <button class="b bd bh" id="arch-sel" disabled>Archive Selected (0)</button>
-    <div style="flex:1"></div>
+    <button class="b bv" id="draftAll">Draft all</button>
+    <button class="b bd" id="purgeAll" title="Scan the entire inbox and archive everything from Spam + Notification senders">🧹 Purge spam + notifications</button>
     <button class="b bh" id="refresh">Refresh</button>
   </div>
+  <div class="row" id="selbar">
+    <input type="checkbox" id="ckall" class="ck"><label for="ckall">Select all visible</label>
+    <div style="flex:1"></div>
+    <button class="b bh bx archSel" id="archSel" disabled>Archive selected (0)</button>
+    <button class="b bv bx muteSel" id="muteSel" disabled>🔕 Notifications (auto-archive) (0)</button>
+    <button class="b bd bx flagSel" id="flagSel" disabled>🚩 Flag as spam (0)</button>
+  </div>
   <div id="prog"><div id="ptxt">Archiving…</div><div id="pout"><div id="pin"></div></div></div>
-  <div class="row" style="margin-bottom:8px"><input type="checkbox" id="ckall"><label for="ckall" style="cursor:pointer;font-size:13px;color:var(--mut)">Select all visible</label></div>
-  <div id="list"><div class="empty"><span class="spin"></span></div></div>
+  <div id="list" class="list"><div class="empty"><span class="spin"></span></div></div>
 </section>
 
-<section id="p-senders" class="pane">
+<!-- ─────────── RESPOND ─────────── -->
+<section id="p-respond" class="pane">
+  <div class="banner">
+    Messages you've set aside to reply to later. They're tagged <b>Respond</b> in Front and kept out of your inbox list so you can bulk-archive the rest. Reply here, or send them back to the inbox.
+  </div>
+  <div id="rslist" class="list"><div class="empty"><h3>Nothing to respond to</h3><p>Use <b>→ Respond</b> on an inbox message to set it aside here.</p></div></div>
+</section>
+
+<!-- ─────────── REVIEW ─────────── -->
+<section id="p-review" class="pane">
+  <div class="banner warn">
+    These were <b>flagged as spam or promo</b>. Confirm to archive (the sender's domain is remembered as spam), or rescue if it's actually legit.
+  </div>
   <div class="row">
-    <button class="b bd" id="unsub-sel" disabled>Archive All from Selected (0)</button>
-    <button class="b bh" id="clr-senders">Clear List</button>
+    <input type="text" id="rq" placeholder="Search flagged…">
+    <select id="rfilter"><option value="all">All flagged</option><option value="Junk">Junk only</option><option value="Promo">Promo only</option><option value="Notif">Notifications only</option></select>
+    <button class="b bd" id="confirmAll">Confirm &amp; Archive all shown</button>
+  </div>
+  <div id="rlist" class="list"><div class="empty"><h3>Nothing flagged</h3></div></div>
+</section>
+
+<!-- ─────────── SENDERS ─────────── -->
+<section id="p-senders" class="pane">
+  <div class="banner">
+    Every sender domain the app has seen. <b>Good</b> = always inbox + auto-drafted. <b>Spam</b> = auto-archived. Blank = the app decides each time using its rules. Set these once and they stick.
+  </div>
+  <div class="row">
+    <input type="text" id="sq" placeholder="Search senders…">
+    <select id="sfilter">
+      <option value="all">All senders</option>
+      <option value="good">Good only</option>
+      <option value="protected">Protected only</option>
+      <option value="notify">Notify only</option>
+      <option value="spam">Spam only</option>
+      <option value="undecided">Undecided</option>
+    </select>
+  </div>
+  <div class="row" id="sbulkbar">
+    <span id="ssel" style="color:var(--mut);font-size:13px">0 selected</span>
+    <div style="flex:1"></div>
+    <button class="b bg bx s-bulk-good" disabled>Mark Good</button>
+    <button class="b bv bx s-bulk-notify" disabled>Mark Notify</button>
+    <button class="b bd bx s-bulk-spam" disabled>Mark Spam</button>
+    <button class="b bh bx s-bulk-reset" disabled>Reset</button>
   </div>
   <table id="stbl">
-    <thead><tr><th><input type="checkbox" id="ckall-s"></th><th>Sender</th><th>Count</th><th>Last Flagged</th><th>Actions</th></tr></thead>
-    <tbody id="stbody"><tr><td colspan="5" style="text-align:center;padding:40px;color:var(--mut)">No flagged senders.</td></tr></tbody>
+    <thead><tr><th style="width:28px"><input type="checkbox" id="sckall" class="ck"></th><th>Sender domain</th><th>Status</th><th>Seen</th><th>Last seen</th><th>Example</th><th></th></tr></thead>
+    <tbody id="stbody"><tr><td colspan="6" style="text-align:center;padding:40px;color:var(--mut)">Loading…</td></tr></tbody>
   </table>
 </section>
 
@@ -116,413 +193,607 @@
 <script>
 // ═══════════════════ STATE ═══════════════════
 let convos = [];
-let flagged = {};   // localStorage: { email: { count, last } }
-let overrides = {}; // localStorage: { convoId: 'Legit'|'Junk'|'Promo' }
+let approved = {}, blocked = {}, muted = {}, protectedD = {}, seen = {};   // from server
+let drafts = {};   // convoId -> {status,text}
+let previews = {}; // convoId -> {status:'loading'|'ready'|'error', messages|err, open:bool}
+let respondIds = new Set(JSON.parse(localStorage.getItem('f_respond')||'[]')); // set-aside-to-reply
+function saveRespond(){localStorage.setItem('f_respond',JSON.stringify([...respondIds]));}
 let inbox = 'inb_7vznw';
-let filter = 'all';
-let archiving = false;
+let archiving = false, loading = false;
+let autopilot = localStorage.getItem('f_autopilot') === '1';
+let pollTimer = null;
+const POLL_MS = 180000;
 
-// ═══════════════════ CLASSIFY ═══════════════════
-const JUNK_DOMAINS = new Set([
-  // Email service / automation platforms
-  'replit.com','mail.replit.com','e1.theathletic.com','mail.zapier.com',
-  'emdeals.michaels.com','einstaslim.com','newsletters.fubo.tv','em.angi.com',
-  'messaging.squareup.com','trysamcart.com','athletechnews.com',
-  'innovations.samsungusa.com','vimeo.com','na.netsuite.com','promotion.overstock.com',
-  'welcome.americanexpress.com','svsports.com','globalawakening.com',
-  'shop.tiktok.com','mail.vresp.com','e.uline.com','stickermule.com',
-  'mail.instagram.com','substack.com','link.com','robinhood.com','actionvfx.com',
-  'mail.shopify.com','mariawendt.com','mailchimpapp.com','intuit.com','mailchimp.com',
-  'constantcontact.com','sendgrid.net','hubspot.com','klaviyo.com','drip.com',
-  'activecampaign.com','convertkit.com','ealerts.bankofamerica.com',
-  'vistaprint.com','mail.vistaprint.com','experian.com','paypal.com','stripe.com',
-  // New from inbox review
-  'sf-notifications.com','delighted.com','shopifyemail.com','t.shopifyemail.com',
-  'customer-mail.smile.io','smile.io','customer-mail.sm','tradefan.com',
-  'tryhighseas.com','bondsports.co','c-levelfocus.com','northernmtg.com',
-  'coreblueinkgo.com','michigancdc.org','promo.grceducators.us','grceducators.us',
-  'usemarketingplatform.com','usemarketingpl','techniquedriven.com',
-  // Common automation domains
-  'amazonses.com','sparkpostmail.com','mandrillapp.com','postmarkapp.com',
-  'sendinblue.com','mailerlite.com','aweber.com','getresponse.com',
-  'salesforceiq.com','marketo.com','pardot.com','eloqua.com','mailgun.org',
-  'cmail19.com','cmail20.com','rs6.net','rsgsv.net','list-manage.com',
-]);
+// ═══════════════════ HELPERS ═══════════════════
+function $(id){return document.getElementById(id);}
+function $$(s){return [...document.querySelectorAll(s)];}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function status(h){$('status').innerHTML=h;}
+let _t; function toast(m,t='s'){const e=$('toast');e.textContent=m;e.className=`show ${t==='s'?'ts':'te'}`;clearTimeout(_t);_t=setTimeout(()=>e.className='',3500);}
+function domainOf(h=''){h=String(h).toLowerCase().trim();return h.includes('@')?h.split('@').pop():h;}
+function sender(c){return c.recipient?.handle || c.recipient?.name || '?';}
+function fmtDate(ts){if(!ts)return '';const d=new Date(ts*1000),now=new Date(),diff=now-d;if(diff<86400000&&d.getDate()===now.getDate())return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(diff<604800000)return d.toLocaleDateString([],{weekday:'short'});return d.toLocaleDateString([],{month:'short',day:'numeric'});}
 
-const JUNK_SENDER = ['noreply','no-reply','no_reply','donotreply','do-not-reply',
-  'notifications@','alerts@','receipts@','receipts+','billing@','newsletter@',
-  'mailer@','marketing@','automated@','bounce@','updates@','news@','promo@',
-  'offers@','deals@','campaigns@','hello@frontapp','support@techniquedriven',
-  'service@paypal','onlinebanking@','americanexpress@',
-];
+// ═══════════════════ HEURISTIC CLASSIFIER ═══════════════════
+const JUNK_DOMAINS = new Set(['replit.com','mail.replit.com','e1.theathletic.com','mail.zapier.com',
+  'emdeals.michaels.com','einstaslim.com','newsletters.fubo.tv','em.angi.com','messaging.squareup.com',
+  'trysamcart.com','athletechnews.com','innovations.samsungusa.com','vimeo.com','na.netsuite.com',
+  'promotion.overstock.com','welcome.americanexpress.com','svsports.com','globalawakening.com',
+  'shop.tiktok.com','mail.vresp.com','e.uline.com','stickermule.com','mail.instagram.com','substack.com',
+  'robinhood.com','actionvfx.com','mail.shopify.com','mariawendt.com','mailchimpapp.com','intuit.com',
+  'mailchimp.com','constantcontact.com','sendgrid.net','hubspot.com','klaviyo.com','drip.com',
+  'activecampaign.com','convertkit.com','ealerts.bankofamerica.com','vistaprint.com','mail.vistaprint.com',
+  'experian.com','paypal.com','stripe.com','sf-notifications.com','delighted.com','shopifyemail.com',
+  't.shopifyemail.com','customer-mail.smile.io','smile.io','tradefan.com','tryhighseas.com','bondsports.co',
+  'c-levelfocus.com','northernmtg.com','coreblueinkgo.com','michigancdc.org','promo.grceducators.us',
+  'grceducators.us','usemarketingplatform.com','techniquedriven.com','amazonses.com','sparkpostmail.com',
+  'mandrillapp.com','postmarkapp.com','sendinblue.com','mailerlite.com','aweber.com','getresponse.com',
+  'salesforceiq.com','marketo.com','pardot.com','eloqua.com','mailgun.org','cmail19.com','cmail20.com',
+  'rs6.net','rsgsv.net','list-manage.com','email.apple.com']);
+const JUNK_SENDER = ['noreply','no-reply','no_reply','donotreply','do-not-reply','notifications@','alerts@',
+  'receipts@','receipts+','billing@','newsletter@','mailer@','marketing@','automated@','bounce@','updates@',
+  'news@','promo@','offers@','deals@','campaigns@','onlinebanking@'];
+const SPAM_PATTERNS = ['capitallocexpress','beacongatecapital','guardianlocchoice','guardiancapitalway',
+  'harboraxisfunding','mastersfinancialgroup','clear_business_loans','madison_funding','retail_funding',
+  'credit_capital','business loc','credit review','cash advance','quick funding','pre-approved',
+  'loc-','funding te','explore ne','reminder: review'];
+const PROMO_SUBJ = ['% off','off entire','flash sale','limited time','act now','last chance','exclusive deal',
+  'coupon','free shipping','hurry','expires','don\'t miss','today only','clearance','bogo','extra 10%',
+  'extra 20%','extra 40%','$50 off','our treat','sale ends','save now','new arrivals','shop now'];
+const PERSONAL_DOMAINS = new Set(['gmail.com','yahoo.com','icloud.com','hotmail.com','outlook.com','aol.com',
+  'me.com','live.com','possibletraining.com','dreamloudlyteam.com','integratorx.io','xpnd.co']);
 
-const SPAM_PATTERNS = ['capitallocexpress','beacongatecapital','guardianlocchoice',
-  'guardiancapitalway','harboraxisfunding','mastersfinancialgroup',
-  'clear_business_loans','madison_funding','retail_funding','credit_capital',
-  'business loc','credit review','cash advance','quick funding','pre-approved',
-  'loc-','funding te','explore ne','reminder: review',
-];
-
-const PROMO_SUBJ = ['% off','off entire','flash sale','limited time','act now',
-  'last chance','exclusive deal','coupon','free shipping','hurry','expires',
-  'don\'t miss','today only','clearance','bogo','extra 10%','extra 20%',
-  'extra 40%','$50 off','our treat',
-];
-
-// Personal email domains — always classify as Legit
-const PERSONAL_DOMAINS = new Set(['gmail.com','yahoo.com','icloud.com','hotmail.com',
-  'outlook.com','aol.com','me.com','live.com','possibletraining.com',
-  'dreamloudlyteam.com','techniquedriven.com','integratorx.io','xpnd.co',
-]);
-
-function classify(c) {
-  if (overrides[c.id]) return overrides[c.id];
-
-  const handle = (c.recipient?.handle || '').toLowerCase();
-  const name = (c.recipient?.name || '').toLowerCase();
-  const subj = (c.subject || '').toLowerCase();
-  const domain = handle.includes('@') ? handle.split('@').pop() : '';
-
-  // Spam loan/funding → always Junk
-  if (SPAM_PATTERNS.some(p => handle.includes(p) || name.includes(p) || subj.includes(p))) return 'Junk';
-
-  // Personal domain senders → always Legit
-  if (PERSONAL_DOMAINS.has(domain)) return 'Legit';
-
-  // Known junk domains (exact or subdomain match)
-  if (JUNK_DOMAINS.has(domain)) return 'Junk';
-  for (const d of JUNK_DOMAINS) { if (domain.endsWith('.' + d)) return 'Junk'; }
-
-  // Junk sender patterns
-  if (JUNK_SENDER.some(p => handle.includes(p))) return 'Junk';
-
-  // Promo subject keywords
-  if (PROMO_SUBJ.some(kw => subj.includes(kw))) return 'Promo';
-
-  // High-volume non-personal senders → Promo
-  if (!PERSONAL_DOMAINS.has(domain)) {
-    const count = convos.filter(x => (x.recipient?.handle || '').toLowerCase() === handle).length;
-    if (count > 5) return 'Promo';
-  }
-
+// Returns 'Legit' | 'Junk' | 'Promo' | 'Notif'.  Learned states override heuristics.
+function classify(c){
+  const handle=(sender(c)||'').toLowerCase();
+  const dom=domainOf(handle);
+  if(protectedD[dom]) return 'Legit'; // never auto-archive a protected (shared) domain
+  if(approved[dom]) return 'Legit';
+  if(blocked[dom]) return 'Junk';
+  if(muted[dom]) return 'Notif';
+  const name=(c.recipient?.name||'').toLowerCase();
+  const subj=(c.subject||'').toLowerCase();
+  if(SPAM_PATTERNS.some(p=>handle.includes(p)||name.includes(p)||subj.includes(p))) return 'Junk';
+  if(PERSONAL_DOMAINS.has(dom)) return 'Legit';
+  if(JUNK_DOMAINS.has(dom)) return 'Junk';
+  for(const d of JUNK_DOMAINS){if(dom.endsWith('.'+d))return 'Junk';}
+  if(JUNK_SENDER.some(p=>handle.includes(p))) return 'Junk';
+  if(PROMO_SUBJ.some(kw=>subj.includes(kw))) return 'Promo';
+  if(!PERSONAL_DOMAINS.has(dom)){const cnt=convos.filter(x=>domainOf(sender(x))===dom).length;if(cnt>5)return 'Promo';}
   return 'Legit';
 }
 
-function sender(c) { return c.recipient?.handle || c.recipient?.name || '?'; }
-
-// ═══════════════════ STORAGE ═══════════════════
-function load() {
-  try { flagged = JSON.parse(localStorage.getItem('f_flag') || '{}'); } catch { flagged = {}; }
-  try { overrides = JSON.parse(localStorage.getItem('f_over') || '{}'); } catch { overrides = {}; }
-}
-function saveF() { localStorage.setItem('f_flag', JSON.stringify(flagged)); }
-function saveO() { localStorage.setItem('f_over', JSON.stringify(overrides)); }
-
 // ═══════════════════ API ═══════════════════
-async function loadInboxes() {
-  const r = await fetch('/api/inboxes').then(r => r.json());
-  const sel = $('inbox');
-  sel.innerHTML = '';
-  (r._results || []).sort((a,b) => a.id==='inb_7vznw'?-1:b.id==='inb_7vznw'?1:a.name.localeCompare(b.name))
-    .forEach(i => { const o = document.createElement('option'); o.value=i.id; o.textContent=i.name+(i.send_as?` — ${i.send_as}`:''); if(i.id===inbox)o.selected=true; sel.appendChild(o); });
+async function loadSenders(){
+  const r = await fetch('/api/senders').then(r=>r.json()).catch(()=>({}));
+  approved=r.approved||{}; blocked=r.blocked||{}; muted=r.muted||{}; protectedD=r.protected||{}; seen=r.seen||{};
+}
+async function loadInboxes(){
+  const r = await fetch('/api/inboxes').then(r=>r.json());
+  const sel=$('inbox');sel.innerHTML='';
+  (r._results||[]).sort((a,b)=>a.id==='inb_7vznw'?-1:b.id==='inb_7vznw'?1:a.name.localeCompare(b.name))
+    .forEach(i=>{const o=document.createElement('option');o.value=i.id;o.textContent=i.name+(i.send_as?` — ${i.send_as}`:'');if(i.id===inbox)o.selected=true;sel.appendChild(o);});
+}
+async function fetchConvos(auto){
+  if(archiving||loading) return;
+  loading=true; status('<span class="spin"></span> Loading…');
+  try{
+    await loadSenders();
+    const r=await fetch(`/api/conversations?inboxId=${inbox}`);
+    const d=await r.json();
+    if(!r.ok){status('Error');toast(d.message||'Failed','e');return;}
+    convos=(d._results||[]).map(c=>({...c,_s:sender(c)}));
+    reclassifyData();
+    status(`${convos.length} emails${d._hasMore?'+ (more remain)':''}`);
+    refreshUI();
+  }finally{loading=false;}
+  if(autopilot && auto!==false) await runAutopilot();
 }
 
-async function fetchConvos() {
-  if (archiving) return; // don't reload mid-archive
-  status('<span class="spin"></span> Loading…');
-  const r = await fetch(`/api/conversations?inboxId=${inbox}`);
-  const d = await r.json();
-  if (!r.ok) { status('Error'); toast(d.message||'Failed','e'); return; }
-  convos = (d._results||[]).map(c => ({ ...c, _s: sender(c) }));
-  convos.forEach(c => c._cat = classify(c));
-  status(`${convos.length} emails${d._hasMore?' (first 2000)':''}`);
-  stats(); render();
+function reclassifyData(){convos.forEach(c=>{c._cat=classify(c);const d=domainOf(c._s);c._conf=!!blocked[d]||!!approved[d]||!!muted[d];});}
+function legitConvos(){return convos.filter(c=>c._cat==='Legit'&&!respondIds.has(c.id));}
+function reviewConvos(){return convos.filter(c=>c._cat!=='Legit'&&!respondIds.has(c.id));}
+function respondConvos(){return convos.filter(c=>respondIds.has(c.id));}
+// Domains the user has explicitly chosen to auto-clear: confirmed spam + muted notifications.
+// Never auto-archive something set aside for a reply.
+function autoArchiveConvos(){return convos.filter(c=>{const d=domainOf(c._s);return (blocked[d]||muted[d])&&!respondIds.has(c.id);});}
+
+// ─── Autopilot: archive confirmed spam + muted notifications, then draft legit ───
+async function runAutopilot(){
+  const ids=autoArchiveConvos().map(c=>c.id);
+  if(ids.length) await streamArchive(ids,true);
+  for(const c of legitConvos()){ if(!drafts[c.id]) generateDraft(c.id); }
 }
 
-// ─── Streaming archive via POST ───────────────────────────────────────────
-async function streamArchive(ids) {
-  if (!ids.length) return;
-  archiving = true;
-  const prog = $('prog'), ptxt = $('ptxt'), pin = $('pin');
-  prog.classList.add('on');
-  pin.style.width = '0%';
-  ptxt.textContent = `Archiving 0 / ${ids.length}…`;
-
-  // Disable action buttons during archive
-  $$('.b').forEach(b => { if (!b.id.includes('refresh')) b.disabled = true; });
-
-  return new Promise(resolve => {
-    // Use fetch + ReadableStream instead of EventSource (supports POST)
-    fetch('/api/bulk-archive', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids }),
-    }).then(async response => {
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop(); // keep incomplete line
-
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          try {
-            const d = JSON.parse(line.slice(6));
-            const pct = Math.round((d.archived + d.failed) / d.total * 100);
-            pin.style.width = pct + '%';
-            ptxt.textContent = `Archiving ${d.archived + d.failed} / ${d.total}…`;
-
-            if (d.done) {
-              // Remove archived from local state
-              const idSet = new Set(ids);
-              convos = convos.filter(c => !idSet.has(c.id));
+// ─── Streaming archive (SSE) with live counter + rate-limit awareness ───
+let waitCountdown=null;
+function clearWait(){if(waitCountdown){clearInterval(waitCountdown);waitCountdown=null;}}
+async function streamArchive(ids,silent){
+  if(!ids.length) return;
+  archiving=true;clearWait();
+  const prog=$('prog'),ptxt=$('ptxt'),pin=$('pin');
+  prog.classList.add('on');pin.style.width='0%';
+  ptxt.innerHTML=`<b>0</b> / ${ids.length} archived`;
+  $$('.b').forEach(b=>{if(b.id!=='refresh')b.disabled=true;});
+  const draw=d=>{
+    const proc=d.processed||0, pct=d.total?Math.round(proc/d.total*100):0;
+    pin.style.width=pct+'%';
+    let line=`<b>${d.archived||0}</b> / ${d.total} archived`;
+    if(d.failed)line+=` · <span style="color:var(--red)">${d.failed} failed</span>`;
+    const rem=(d.total||0)-proc; if(rem>0)line+=` · ${rem} left`;
+    if(d.waiting){
+      // Front asked us to slow down — count down the wait so the user sees why it paused.
+      clearWait();let secs=Math.ceil((d.waitMs||1000)/1000);
+      const base=line;
+      const tick=()=>{ptxt.innerHTML=`${base} · <span style="color:var(--amb)">⏸ Front rate limit — resuming in ${secs}s</span>`;if(secs--<=0)clearWait();};
+      tick();waitCountdown=setInterval(tick,1000);
+    }else{clearWait();ptxt.innerHTML=line;}
+  };
+  return new Promise(resolve=>{
+    fetch('/api/bulk-archive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})})
+    .then(async response=>{
+      const reader=response.body.getReader(),dec=new TextDecoder();let buf='';
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+        for(const line of lines){
+          if(!line.startsWith('data: '))continue;
+          try{
+            const d=JSON.parse(line.slice(6));
+            draw(d);
+            if(d.complete){
+              clearWait();
+              const idSet=new Set(ids);convos=convos.filter(c=>!idSet.has(c.id));
               prog.classList.remove('on');
-              stats(); render();
-              toast(`Archived ${d.archived}${d.failed ? `, ${d.failed} failed` : ''}`, d.failed ? 'e' : 's');
-              archiving = false;
-              $$('.b').forEach(b => b.disabled = false);
-              updateSelBtn();
-
-              // Auto-reload if we cleared most of the list
-              if (convos.length < 200) {
-                setTimeout(() => fetchConvos(), 500);
-              }
-              resolve(d);
-              return;
+              if(!silent)toast(`Archived ${d.archived}${d.failed?`, ${d.failed} failed`:''}${d.rateLimitHits?` (hit rate limit ${d.rateLimitHits}×)`:''}`,d.failed?'e':'s');
+              archiving=false;$$('.b').forEach(b=>b.disabled=false);refreshUI();resolve(d);return;
             }
-          } catch {}
+          }catch{}
         }
       }
-
-      // Stream ended without done event (connection lost)
-      prog.classList.remove('on');
-      archiving = false;
-      $$('.b').forEach(b => b.disabled = false);
-      toast('Archive interrupted — hit Refresh', 'e');
-      resolve({ error: true });
-    }).catch(err => {
-      prog.classList.remove('on');
-      archiving = false;
-      $$('.b').forEach(b => b.disabled = false);
-      toast('Archive failed: ' + err.message, 'e');
-      resolve({ error: true });
-    });
+      clearWait();prog.classList.remove('on');archiving=false;$$('.b').forEach(b=>b.disabled=false);
+      toast('Archive interrupted — hit Refresh','e');resolve({error:true});
+    }).catch(err=>{clearWait();prog.classList.remove('on');archiving=false;$$('.b').forEach(b=>b.disabled=false);toast('Archive failed: '+err.message,'e');resolve({error:true});});
   });
+}
+
+// ─── Server-side PURGE: clears the WHOLE inbox of blocked + muted senders ───
+async function purgeAll(){
+  if(archiving)return;
+  if(!confirm('Scan your ENTIRE inbox and archive every message from a Spam or Notification sender? This runs server-side and handles the full backlog (can take a while if Front is rate-limiting).'))return;
+  archiving=true;clearWait();stopPolling();
+  switchTab('inbox');
+  const prog=$('prog'),ptxt=$('ptxt'),pin=$('pin');
+  prog.classList.add('on');pin.style.width='10%';ptxt.innerHTML='Starting purge…';
+  $$('.b').forEach(b=>{if(b.id!=='refresh')b.disabled=true;});
+  const draw=d=>{
+    if(d.matched>0)pin.style.width=Math.min(100,Math.round((d.archived+d.failed)/d.matched*100))+'%';
+    let line=`Scanned <b>${d.scanned||0}</b> · matched <b>${d.matched||0}</b> · archived <b>${d.archived||0}</b>`;
+    if(d.failed)line+=` · <span style="color:var(--red)">${d.failed} failed</span>`;
+    if(d.waiting){clearWait();let s=Math.ceil((d.waitMs||1000)/1000);const base=line;const tick=()=>{ptxt.innerHTML=`${base} · <span style="color:var(--amb)">⏸ rate limit — ${s}s</span>`;if(s--<=0)clearWait();};tick();waitCountdown=setInterval(tick,1000);}
+    else{clearWait();ptxt.innerHTML=line;}
+  };
+  try{
+    const response=await fetch('/api/purge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({inboxId:inbox})});
+    const reader=response.body.getReader(),dec=new TextDecoder();let buf='';
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;
+        try{
+          const d=JSON.parse(line.slice(6));
+          if(d.error){toast(d.error,'e');continue;}
+          draw(d);
+          if(d.complete){clearWait();prog.classList.remove('on');
+            toast(`Purge done — archived ${d.archived} (scanned ${d.scanned}${d.failed?`, ${d.failed} failed`:''})`,d.failed?'e':'s');}
+        }catch{}
+      }
+    }
+  }catch(err){toast('Purge failed: '+err.message,'e');}
+  clearWait();prog.classList.remove('on');archiving=false;$$('.b').forEach(b=>b.disabled=false);
+  await fetchConvos(false);
+  if(autopilot)startPolling();
+}
+
+// ─── single archive (no learning) ───
+async function archiveOne(id){
+  const r=await fetch(`/api/conversations/${id}/archive`,{method:'PATCH'});
+  if(r.ok){convos=convos.filter(c=>c.id!==id);delete drafts[id];refreshUI();return true;}
+  toast('Archive failed','e');return false;
+}
+
+// ─── learning actions ───
+function setLocal(dom,state){delete approved[dom];delete blocked[dom];delete muted[dom];if(state==='approved')approved[dom]={approvedAt:new Date().toISOString()};if(state==='blocked')blocked[dom]={blockedAt:new Date().toISOString()};if(state==='muted')muted[dom]={mutedAt:new Date().toISOString()};}
+async function post(path,dom){return fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({domain:dom})});}
+// Returns true if applied, false if refused (e.g. protected). Never throws on protection.
+async function blockDomain(dom){if(protectedD[dom])return false;const r=await post('/api/senders/block',dom);if(r.status===409)return false;if(r.ok){setLocal(dom,'blocked');return true;}return false;}
+async function muteDomain(dom){if(protectedD[dom])return false;const r=await post('/api/senders/mute',dom);if(r.status===409)return false;if(r.ok){setLocal(dom,'muted');return true;}return false;}
+async function approveDomain(dom){await post('/api/senders/approve',dom);setLocal(dom,'approved');return true;}
+async function resetDomain(dom){await post('/api/senders/unblock',dom);setLocal(dom,null);return true;}
+async function protectDomain(dom){await post('/api/senders/protect',dom);protectedD[dom]={protectedAt:new Date().toISOString()};delete blocked[dom];delete muted[dom];return true;}
+async function unprotectDomain(dom){await post('/api/senders/unprotect',dom);delete protectedD[dom];return true;}
+
+// Flag a message as spam: remember its domain, archive it.
+// Protected domains (gmail etc.) are never blocked — we just archive the one message.
+async function flagSpam(id){
+  const c=convos.find(x=>x.id===id);if(!c)return;
+  const dom=domainOf(c._s);
+  if(protectedD[dom]){await archiveOne(id);toast(`${dom} is protected — archived this message only (didn't block the domain)`,'s');return;}
+  const ok=await blockDomain(dom);
+  await archiveOne(id);
+  toast(ok?`Flagged ${dom} as spam`:`Archived (couldn't block ${dom})`,'s');
+}
+// Rescue from review: remember domain as good, keep in inbox
+async function rescue(id){
+  const c=convos.find(x=>x.id===id);if(!c)return;
+  await approveDomain(domainOf(c._s));
+  reclassifyData();refreshUI();
+  toast(`${domainOf(c._s)} marked good`,'s');
+}
+// Confirm spam from review: remember domain, archive
+async function confirmSpam(id){
+  const c=convos.find(x=>x.id===id);if(!c)return;
+  await blockDomain(domainOf(c._s));
+  await archiveOne(id);
+}
+
+// ─── Read a message inline ───
+async function toggleRead(id){
+  const p=previews[id];
+  if(p&&p.open){p.open=false;renderBody(id);return;}
+  if(p&&p.status==='ready'){p.open=true;renderBody(id);return;}
+  previews[id]={status:'loading',open:true};renderBody(id);
+  try{
+    const r=await fetch(`/api/conversations/${id}/preview`);
+    const d=await r.json();
+    if(r.ok)previews[id]={status:'ready',open:true,messages:d.messages||[]};
+    else previews[id]={status:'error',open:true,err:d.error||'Could not load'};
+  }catch(err){previews[id]={status:'error',open:true,err:err.message};}
+  renderBody(id);
+}
+function renderBody(id){
+  const wrap=$('body-'+id);if(!wrap)return;const p=previews[id];
+  if(!p||!p.open){wrap.style.display='none';wrap.innerHTML='';return;}
+  wrap.style.display='block';
+  if(p.status==='loading'){wrap.innerHTML=`<div class="mh"><span class="spin"></span> Loading message…</div>`;return;}
+  if(p.status==='error'){wrap.innerHTML=`<div class="mh" style="color:var(--red)">${esc(p.err)}</div>`;return;}
+  wrap.innerHTML=p.messages.map(m=>`<div class="msg"><div class="mh">${m.inbound?'':'<span class="out">↩ you · </span>'}<b>${esc(m.from)}</b> · ${m.date?new Date(m.date*1000).toLocaleString():''}</div>${esc(m.text||'(no text)')}</div>`).join('')||'(no messages)';
+}
+
+// ─── Move to / from the Respond folder ───
+async function moveToRespond(id){
+  const r=await fetch(`/api/conversations/${id}/move`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder:'Respond'})});
+  const d=await r.json();
+  if(!r.ok){toast(d.error||'Move failed','e');return false;}
+  respondIds.add(id);saveRespond();refreshUI();
+  toast('→ Moved to Respond','s');return true;
+}
+async function backToInbox(id){
+  await fetch(`/api/conversations/${id}/unmove`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder:'Respond'})});
+  respondIds.delete(id);saveRespond();refreshUI();
+  toast('↩ Back in inbox','s');
+}
+
+// ─── Draft generation ───
+async function generateDraft(id,opts={}){
+  const c=convos.find(x=>x.id===id);if(!c)return;
+  drafts[id]={status:'drafting',text:''};renderDraft(id);
+  try{
+    const r=await fetch(`/api/conversations/${id}/draft-reply`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tone:opts.tone||'professional',customInstructions:opts.extra||'',saveToFront:false})});
+    const d=await r.json();
+    drafts[id]=(r.ok&&d.draft)?{status:'ready',text:d.draft}:{status:'error',text:d.error||'Draft failed'};
+  }catch(err){drafts[id]={status:'error',text:err.message};}
+  renderDraft(id);updateStats();
+}
+async function sendDraft(id){
+  const d=drafts[id];if(!d||d.status!=='ready')return;
+  const ta=$('ta-'+id);const body=ta?ta.value:d.text;
+  if(!body.trim()){toast('Draft is empty','e');return;}
+  drafts[id]={...d,status:'drafting'};renderDraft(id);
+  try{
+    const r=await fetch(`/api/conversations/${id}/send`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body,archive:true})});
+    const j=await r.json();
+    if(r.ok){drafts[id]={status:'sent',text:body};toast('✓ Reply sent & archived','s');const card=$('card-'+id);if(card)card.classList.add('sent');setTimeout(()=>{convos=convos.filter(c=>c.id!==id);delete drafts[id];refreshUI();},900);}
+    else{drafts[id]={status:'ready',text:body};renderDraft(id);toast(j.error||'Send failed','e');}
+  }catch(err){drafts[id]={status:'ready',text:body};renderDraft(id);toast('Send error: '+err.message,'e');}
 }
 
 // ═══════════════════ RENDER ═══════════════════
-function visible() {
-  const q = $('q').value.toLowerCase();
-  return convos.filter(c => {
-    if (filter !== 'all' && c._cat !== filter) return false;
-    if (q && !(c.subject||'').toLowerCase().includes(q) && !c._s.toLowerCase().includes(q)) return false;
-    return true;
-  });
+function refreshUI(){updateStats();renderBanner();renderInbox();renderRespond();renderReview();renderSenders();badges();}
+
+function updateStats(){
+  $('nLegit').textContent=legitConvos().length;
+  $('nReview').textContent=reviewConvos().length;
+  $('nDraft').textContent=Object.values(drafts).filter(d=>d.status==='ready').length;
+}
+function badges(){
+  $('ibdg').textContent=legitConvos().length?`(${legitConvos().length})`:'';
+  $('rsbdg').textContent=respondConvos().length?`(${respondConvos().length})`:'';
+  $('rbdg').textContent=reviewConvos().length?`(${reviewConvos().length})`:'';
+  $('sbdg').textContent='';
 }
 
-function render() {
-  const el = $('list'), vis = visible();
-  if (!vis.length) { el.innerHTML = `<div class="empty"><h3>${convos.length?'No matches':'Inbox empty'}</h3></div>`; updateSelBtn(); return; }
+function renderBanner(){
+  const b=$('banner');const nReview=reviewConvos().length;
+  if(autopilot){b.className='banner go';b.innerHTML=`<b>Autopilot ON.</b> Confirmed-spam and notification senders auto-archive, and legit mail gets auto-drafted, every 3 min. Newly-suggested items still wait for you in <a href="#" class="goRev" style="color:var(--acc)">Review</a>.`;}
+  else{b.className='banner warn';b.innerHTML=`<b>Autopilot off.</b> ${nReview} message${nReview===1?'':'s'} flagged for <a href="#" class="goRev" style="color:var(--acc)">Review</a>. Turn on Autopilot (top right) to auto-archive confirmed spam and auto-draft replies.`;}
+  $$('.goRev').forEach(g=>g.onclick=e=>{e.preventDefault();switchTab('review');});
+}
 
-  el.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  vis.forEach(c => {
-    const r = document.createElement('div');
-    r.className = 'er'; r.dataset.id = c.id;
-    const bc = c._cat==='Junk'?'bj':c._cat==='Promo'?'bp':'bl';
-    r.innerHTML = `<input type=checkbox data-id="${c.id}">
-      <span class="badge ${bc}">${c._cat}</span>
-      <div class="subj" title="${esc(c.subject||'')}">${esc(c.subject||'(no subject)')}</div>
-      <div class="sndr" title="${esc(c._s)}">${esc(c._s)}</div>
-      <div class="acts">
-        ${c._cat==='Legit'?`<button class="b bv bx dr" data-id="${c.id}" title="Draft reply with Claude">✨ Draft</button>`:''}
-        ${c._cat!=='Legit'?`<button class="b bg bx mk" data-id="${c.id}" data-to="Legit">Legit</button>`:''}
-        ${c._cat!=='Junk'?`<button class="b bd bx mk" data-id="${c.id}" data-to="Junk">Junk</button>`:''}
-        <button class="b bh bx fl" data-s="${esc(c._s)}">Flag</button>
-        <button class="b bd bx ar" data-id="${c.id}">Archive</button>
-      </div>`;
-    const chk = r.querySelector('input');
-    chk.onchange = () => { r.classList.toggle('sel', chk.checked); updateSelBtn(); };
-    frag.appendChild(r);
+function renderInbox(){
+  const el=$('list');const q=$('q').value.toLowerCase();
+  const vis=legitConvos().filter(c=>!q||(c.subject||'').toLowerCase().includes(q)||c._s.toLowerCase().includes(q));
+  if(!vis.length){el.innerHTML=`<div class="empty"><h3>${legitConvos().length?'No matches':'Inbox clear'}</h3></div>`;return;}
+  el.innerHTML='';const frag=document.createDocumentFragment();
+  vis.forEach(c=>{
+    const card=document.createElement('div');card.className='card';card.id='card-'+c.id;
+    card.innerHTML=`
+      <div class="ch">
+        <input type="checkbox" class="ck rowck" data-id="${c.id}">
+        <span class="badge bl">Legit</span>
+        <div><div class="subj read-tog" data-id="${c.id}" style="cursor:pointer" title="Click to read">${esc(c.subject||'(no subject)')}</div>
+          <div class="sndr" title="${esc(c._s)}">${esc(c._s)}</div></div>
+        <div class="date">${fmtDate(c.last_message_at||c.created_at)}</div>
+        <div class="cacts">
+          <button class="b bh bx read-btn" data-id="${c.id}">Read</button>
+          <button class="b bv bx draft-btn" data-id="${c.id}">✨ Draft</button>
+          <button class="b ba bx resp-btn" data-id="${c.id}" title="Set aside to reply later">→ Respond</button>
+          <button class="b bh bx ar" data-id="${c.id}">Archive</button>
+          <button class="b bd bx flag" data-id="${c.id}" title="Mark as spam & remember sender">🚩 Spam</button>
+        </div>
+      </div>
+      <div class="body" id="body-${c.id}" style="display:none"></div>
+      <div class="draft" id="draft-${c.id}" style="display:none"></div>`;
+    frag.appendChild(card);
   });
   el.appendChild(frag);
-
-  // Delegated clicks
-  el.onclick = async e => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-
-    if (btn.classList.contains('mk')) {
-      overrides[btn.dataset.id] = btn.dataset.to; saveO();
-      const c = convos.find(x => x.id === btn.dataset.id);
-      if (c) { c._cat = btn.dataset.to; stats(); render(); }
-      toast(`→ ${btn.dataset.to}`, 's');
-    }
-    if (btn.classList.contains('fl')) {
-      const s = btn.dataset.s;
-      if (!s || s==='?') return;
-      if (!flagged[s]) flagged[s] = { count:0, last:null };
-      flagged[s].count++; flagged[s].last = new Date().toISOString();
-      saveF(); renderSenders(); senderBadge(); toast(`Flagged ${s}`, 's');
-    }
-    if (btn.classList.contains('ar')) {
-      const row = btn.closest('.er');
-      row.style.opacity = '.3';
-      const r = await fetch(`/api/conversations/${btn.dataset.id}/archive`, { method:'PATCH' });
-      if (r.ok) { convos = convos.filter(c => c.id !== btn.dataset.id); stats(); render(); }
-      else { row.style.opacity = ''; toast('Failed', 'e'); }
-    }
-    if (btn.classList.contains('dr')) {
-      const tone = prompt('Tone? (professional / friendly / brief)', 'professional') || 'professional';
-      const extra = prompt('Any extra instructions for Claude? (optional)', '') || '';
-      const originalText = btn.textContent;
-      btn.textContent = '…drafting';
-      btn.disabled = true;
-      try {
-        const r = await fetch(`/api/conversations/${btn.dataset.id}/draft-reply`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tone, customInstructions: extra }),
-        });
-        const d = await r.json();
-        if (r.ok) {
-          toast('✨ Draft saved in Front — open the conversation to edit and send', 's');
-          btn.textContent = '✓ Drafted';
-          setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 3000);
-        } else {
-          const msg = d.error || 'Draft failed';
-          if (d.preview) {
-            // Show the preview so work isn't lost
-            alert(`Draft saved failed but here's what Claude wrote:\n\n${d.preview}\n\nError: ${msg}`);
-          } else {
-            toast(msg, 'e');
-          }
-          btn.textContent = originalText;
-          btn.disabled = false;
-        }
-      } catch (err) {
-        toast('Draft error: ' + err.message, 'e');
-        btn.textContent = originalText;
-        btn.disabled = false;
-      }
-    }
+  vis.forEach(c=>{if(drafts[c.id])renderDraft(c.id);if(previews[c.id])renderBody(c.id);});
+  $('ckall').checked=false; updateSelBar();
+  el.onchange=e=>{
+    const ck=e.target.closest('.rowck'); if(!ck)return;
+    ck.closest('.card').classList.toggle('sel',ck.checked);
+    updateSelBar();
   };
-  updateSelBtn();
+  el.onclick=async e=>{
+    const tog=e.target.closest('.read-tog'); if(tog){toggleRead(tog.dataset.id);return;}
+    const btn=e.target.closest('button');if(!btn)return;const id=btn.dataset.id;
+    if(btn.classList.contains('read-btn'))toggleRead(id);
+    if(btn.classList.contains('draft-btn'))generateDraft(id);
+    if(btn.classList.contains('resp-btn'))moveToRespond(id);
+    if(btn.classList.contains('ar'))archiveOne(id);
+    if(btn.classList.contains('flag'))flagSpam(id);
+    if(btn.classList.contains('send-btn'))sendDraft(id);
+    if(btn.classList.contains('regen-btn'))generateDraft(id);
+    if(btn.classList.contains('discard-btn')){delete drafts[id];renderDraft(id);updateStats();}
+  };
 }
 
-function stats() {
-  const ct = { Legit:0, Promo:0, Junk:0 };
-  convos.forEach(c => { if(ct[c._cat]!==undefined) ct[c._cat]++; });
-  $('na').textContent = convos.length;
-  $('nl').textContent = ct.Legit;
-  $('np').textContent = ct.Promo;
-  $('nj').textContent = ct.Junk;
+function renderRespond(){
+  const el=$('rslist');const items=respondConvos();
+  if(!items.length){el.innerHTML=`<div class="empty"><h3>Nothing to respond to</h3><p>Use <b>→ Respond</b> on an inbox message to set it aside here.</p></div>`;return;}
+  el.innerHTML='';const frag=document.createDocumentFragment();
+  items.forEach(c=>{
+    const card=document.createElement('div');card.className='card';card.id='card-'+c.id;
+    card.innerHTML=`
+      <div class="ch" style="grid-template-columns:auto minmax(0,1fr) 90px auto">
+        <span class="badge ba" style="background:#7a5c00;color:#fff">Respond</span>
+        <div><div class="subj read-tog" data-id="${c.id}" style="cursor:pointer" title="Click to read">${esc(c.subject||'(no subject)')}</div>
+          <div class="sndr" title="${esc(c._s)}">${esc(c._s)}</div></div>
+        <div class="date">${fmtDate(c.last_message_at||c.created_at)}</div>
+        <div class="cacts">
+          <button class="b bh bx read-btn" data-id="${c.id}">Read</button>
+          <button class="b bv bx draft-btn" data-id="${c.id}">✨ Draft</button>
+          <button class="b bg bx back-btn" data-id="${c.id}">↩ Back to inbox</button>
+          <button class="b bh bx ar" data-id="${c.id}">Archive</button>
+        </div>
+      </div>
+      <div class="body" id="body-${c.id}" style="display:none"></div>
+      <div class="draft" id="draft-${c.id}" style="display:none"></div>`;
+    frag.appendChild(card);
+  });
+  el.appendChild(frag);
+  items.forEach(c=>{if(drafts[c.id])renderDraft(c.id);if(previews[c.id])renderBody(c.id);});
+  el.onclick=async e=>{
+    const tog=e.target.closest('.read-tog'); if(tog){toggleRead(tog.dataset.id);return;}
+    const btn=e.target.closest('button');if(!btn)return;const id=btn.dataset.id;
+    if(btn.classList.contains('read-btn'))toggleRead(id);
+    if(btn.classList.contains('draft-btn'))generateDraft(id);
+    if(btn.classList.contains('back-btn'))backToInbox(id);
+    if(btn.classList.contains('ar'))archiveOne(id);
+    if(btn.classList.contains('send-btn'))sendDraft(id);
+    if(btn.classList.contains('regen-btn'))generateDraft(id);
+    if(btn.classList.contains('discard-btn')){delete drafts[id];renderDraft(id);updateStats();}
+  };
 }
 
-function updateSelBtn() {
-  const n = $$('#list input:checked').length;
-  $('arch-sel').textContent = `Archive Selected (${n})`;
-  $('arch-sel').disabled = n === 0 || archiving;
+function selectedIds(){return $$('#list .rowck:checked').map(c=>c.dataset.id);}
+function updateSelBar(){
+  const n=selectedIds().length;
+  $('archSel').textContent=`Archive selected (${n})`;
+  $('muteSel').textContent=`🔕 Notifications (auto-archive) (${n})`;
+  $('flagSel').textContent=`🚩 Flag as spam (${n})`;
+  const dis=(n===0||archiving);
+  $('archSel').disabled=$('muteSel').disabled=$('flagSel').disabled=dis;
+}
+
+function renderDraft(id){
+  const wrap=$('draft-'+id);if(!wrap)return;const d=drafts[id];
+  if(!d){wrap.style.display='none';wrap.innerHTML='';return;}
+  wrap.style.display='block';
+  if(d.status==='drafting'){wrap.innerHTML=`<div class="dstat"><span class="spin"></span> Claude is drafting…</div>`;return;}
+  if(d.status==='sent'){wrap.innerHTML=`<div class="dstat"><span class="dot dot-r"></span> Sent</div>`;return;}
+  if(d.status==='error'){wrap.innerHTML=`<div class="dstat"><span class="dot dot-e"></span> ${esc(d.text)}</div><div class="dacts"><button class="b bh bx regen-btn" data-id="${id}">Retry</button><button class="b bh bx discard-btn" data-id="${id}">Dismiss</button></div>`;return;}
+  wrap.innerHTML=`<div class="dstat"><span class="dot dot-r"></span> Draft ready — edit, then approve &amp; send</div>
+    <textarea id="ta-${id}">${esc(d.text)}</textarea>
+    <div class="dacts"><button class="b bg bx send-btn" data-id="${id}">✓ Approve &amp; Send</button>
+    <button class="b bh bx regen-btn" data-id="${id}">↻ Regenerate</button>
+    <button class="b bh bx discard-btn" data-id="${id}">Discard</button></div>`;
+}
+
+function renderReview(){
+  const el=$('rlist');const q=$('rq').value.toLowerCase();const f=$('rfilter').value;
+  const vis=reviewConvos().filter(c=>{
+    if(f!=='all'&&c._cat!==f)return false;
+    if(q&&!(c.subject||'').toLowerCase().includes(q)&&!c._s.toLowerCase().includes(q))return false;
+    return true;
+  });
+  if(!vis.length){el.innerHTML=`<div class="empty"><h3>Nothing flagged</h3></div>`;return;}
+  el.innerHTML='';const frag=document.createDocumentFragment();
+  vis.forEach(c=>{
+    const card=document.createElement('div');card.className='card';
+    const bc=c._cat==='Promo'?'bp':c._cat==='Notif'?'bn':'bj';
+    const dom=domainOf(c._s);
+    const conf=blocked[dom]?'<span class="conf">confirmed spam</span>':muted[dom]?'<span class="conf">notification</span>':'<span class="conf">suggested</span>';
+    card.innerHTML=`<div class="ch">
+        <span class="badge ${bc}">${c._cat}</span>
+        <div><div class="subj" title="${esc(c.subject||'')}">${esc(c.subject||'(no subject)')}${conf}</div>
+          <div class="sndr" title="${esc(c._s)}">${esc(c._s)}</div></div>
+        <div class="date">${fmtDate(c.last_message_at||c.created_at)}</div>
+        <div class="cacts">
+          <button class="b bd bx conf-btn" data-id="${c.id}">✓ Confirm &amp; Archive</button>
+          <button class="b bg bx resc-btn" data-id="${c.id}">↩ Not spam</button>
+        </div></div>`;
+    frag.appendChild(card);
+  });
+  el.appendChild(frag);
+  el.onclick=async e=>{
+    const btn=e.target.closest('button');if(!btn)return;const id=btn.dataset.id;
+    if(btn.classList.contains('conf-btn'))await confirmSpam(id);
+    if(btn.classList.contains('resc-btn'))await rescue(id);
+  };
 }
 
 // ═══════════════════ SENDERS ═══════════════════
-function renderSenders() {
-  const tb = $('stbody');
-  const ents = Object.entries(flagged).sort((a,b) => b[1].count - a[1].count);
-  if (!ents.length) { tb.innerHTML = '<tr><td colspan=5 style="text-align:center;padding:40px;color:var(--mut)">No flagged senders.</td></tr>'; updateUnsub(); return; }
-  tb.innerHTML = '';
-  ents.forEach(([em, info]) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td><input type=checkbox data-e="${esc(em)}"></td><td>${esc(em)}</td><td>${info.count}</td><td>${info.last?new Date(info.last).toLocaleDateString():'—'}</td>
-      <td><button class="b bd bx as" data-e="${esc(em)}">Archive All</button> <button class="b bh bx rs" data-e="${esc(em)}">Remove</button></td>`;
-    tr.querySelector('.as').onclick = () => archiveSender(em);
-    tr.querySelector('.rs').onclick = () => { delete flagged[em]; saveF(); renderSenders(); senderBadge(); };
-    tr.querySelector('input').onchange = updateUnsub;
+function allDomains(){
+  const map={};
+  Object.entries(seen).forEach(([d,info])=>{map[d]={...info,domain:d};});
+  [...Object.keys(approved),...Object.keys(blocked),...Object.keys(muted),...Object.keys(protectedD)].forEach(d=>{map[d]=map[d]||{domain:d,count:0};});
+  return Object.values(map).map(r=>({...r,state:protectedD[r.domain]?'protected':approved[r.domain]?'good':blocked[r.domain]?'spam':muted[r.domain]?'notify':''}));
+}
+function renderSenders(){
+  const tb=$('stbody');const q=($('sq').value||'').toLowerCase();const f=$('sfilter').value;
+  let rows=allDomains().filter(r=>{
+    if(q&&!r.domain.includes(q)&&!(r.lastSender||'').toLowerCase().includes(q))return false;
+    if(f==='good'&&r.state!=='good')return false;
+    if(f==='spam'&&r.state!=='spam')return false;
+    if(f==='notify'&&r.state!=='notify')return false;
+    if(f==='protected'&&r.state!=='protected')return false;
+    if(f==='undecided'&&r.state!=='')return false;
+    return true;
+  });
+  const ord={protected:0,good:1,'':2,notify:3,spam:4};
+  rows.sort((a,b)=>(ord[a.state]-ord[b.state])||(b.count||0)-(a.count||0));
+  if(!rows.length){tb.innerHTML='<tr><td colspan=7 style="text-align:center;padding:40px;color:var(--mut)">No senders match.</td></tr>';updateSBulk();return;}
+  tb.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    const prot=r.state==='protected';
+    const pill=prot?'<span class="pill pill-p">🛡 Protected</span>':r.state==='good'?'<span class="pill pill-g">Good</span>':r.state==='spam'?'<span class="pill pill-r">Spam</span>':r.state==='notify'?'<span class="pill pill-b">Notify</span>':'<span class="pill pill-n">—</span>';
+    tr.innerHTML=`<td><input type="checkbox" class="ck sck" data-d="${esc(r.domain)}"></td>
+      <td class="dmn">${esc(r.domain)}</td><td>${pill}</td><td>${r.count||0}</td>
+      <td>${r.lastSeen?new Date(r.lastSeen).toLocaleDateString():'—'}</td>
+      <td style="color:var(--mut);font-size:12px">${esc(r.lastSender||'')}</td>
+      <td>
+        <button class="b bg bx s-good" data-d="${esc(r.domain)}" ${r.state==='good'?'disabled':''}>Good</button>
+        <button class="b bv bx s-notify" data-d="${esc(r.domain)}" ${(prot||r.state==='notify')?'disabled':''} title="${prot?'Protected — can\\'t auto-archive':''}">Notify</button>
+        <button class="b bd bx s-spam" data-d="${esc(r.domain)}" ${(prot||r.state==='spam')?'disabled':''} title="${prot?'Protected — can\\'t mark spam':''}">Spam</button>
+        ${prot
+          ? `<button class="b bh bx s-unprotect" data-d="${esc(r.domain)}">Unprotect</button>`
+          : `<button class="b bh bx s-protect" data-d="${esc(r.domain)}" title="Never allow this domain to be marked spam">🛡 Protect</button>`}
+        ${(r.state&&!prot)?`<button class="b bh bx s-reset" data-d="${esc(r.domain)}">Reset</button>`:''}
+      </td>`;
     tb.appendChild(tr);
   });
-  updateUnsub();
+  $('sckall').checked=false; updateSBulk();
+  tb.onchange=e=>{ if(e.target.closest('.sck')) updateSBulk(); };
+  tb.onclick=async e=>{
+    const btn=e.target.closest('button');if(!btn)return;const d=btn.dataset.d;
+    if(btn.classList.contains('s-good')){await approveDomain(d);toast(`${d} → Good`,'s');}
+    if(btn.classList.contains('s-notify')){const ok=await muteDomain(d);toast(ok?`${d} → Notify (auto-archive)`:`${d} is protected`, ok?'s':'e');}
+    if(btn.classList.contains('s-spam')){const ok=await blockDomain(d);toast(ok?`${d} → Spam`:`${d} is protected — can't mark spam`, ok?'s':'e');}
+    if(btn.classList.contains('s-protect')){await protectDomain(d);toast(`${d} → Protected (never spam)`,'s');}
+    if(btn.classList.contains('s-unprotect')){await unprotectDomain(d);toast(`${d} unprotected`,'s');}
+    if(btn.classList.contains('s-reset')){await resetDomain(d);toast(`${d} reset`,'s');}
+    reclassifyData();refreshUI();
+  };
 }
 
-function updateUnsub() {
-  const n = $$('#stbody input:checked').length;
-  $('unsub-sel').textContent = `Archive All from Selected (${n})`;
-  $('unsub-sel').disabled = n === 0;
+function selectedSenders(){return $$('#stbody .sck:checked').map(c=>c.dataset.d);}
+function updateSBulk(){
+  const n=selectedSenders().length;
+  $('ssel').textContent=`${n} selected`;
+  ['s-bulk-good','s-bulk-notify','s-bulk-spam','s-bulk-reset'].forEach(c=>{const b=document.querySelector('.'+c);if(b)b.disabled=(n===0);});
 }
-function senderBadge() { $('sbdg').textContent = Object.keys(flagged).length ? `(${Object.keys(flagged).length})` : ''; }
+async function bulkSetSenders(fn,verb){
+  const doms=selectedSenders();if(!doms.length)return;
+  for(const d of doms)await fn(d);
+  $('sckall').checked=false;
+  reclassifyData();refreshUI();
+  toast(`${doms.length} sender(s) → ${verb}`,'s');
+}
 
-async function archiveSender(email) {
-  const ids = convos.filter(c => c._s.toLowerCase() === email.toLowerCase()).map(c => c.id);
-  if (!ids.length) { toast(`No emails from ${email}`, 's'); return; }
+// ═══════════════════ AUTOPILOT ═══════════════════
+function setAutopilot(on){
+  autopilot=on;localStorage.setItem('f_autopilot',on?'1':'0');
+  $('apSw').classList.toggle('on',on);$('apLbl').textContent=on?'Autopilot on':'Autopilot off';$('apLbl').classList.toggle('on',on);
+  renderBanner();
+  if(on){startPolling();runAutopilot();}else stopPolling();
+}
+function startPolling(){stopPolling();pollTimer=setInterval(()=>{if(document.visibilityState==='visible')fetchConvos();},POLL_MS);}
+function stopPolling(){if(pollTimer){clearInterval(pollTimer);pollTimer=null;}}
+
+// ═══════════════════ TABS / EVENTS ═══════════════════
+function switchTab(t){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));$$('.pane').forEach(x=>x.classList.remove('on'));$('p-'+t).classList.add('on');}
+$$('.tab').forEach(t=>t.onclick=()=>switchTab(t.dataset.t));
+$('apSw').onclick=()=>setAutopilot(!autopilot);
+$('inbox').onchange=function(){inbox=this.value;fetchConvos(false);};
+$('q').oninput=renderInbox;
+$('refresh').onclick=()=>fetchConvos(false);
+$('rq').oninput=renderReview;
+$('rfilter').onchange=renderReview;
+$('sq').oninput=renderSenders;
+$('sfilter').onchange=renderSenders;
+$('sckall').onchange=function(){$$('#stbody .sck').forEach(c=>c.checked=this.checked);updateSBulk();};
+document.querySelector('.s-bulk-good').onclick=()=>bulkSetSenders(approveDomain,'Good');
+document.querySelector('.s-bulk-notify').onclick=()=>bulkSetSenders(muteDomain,'Notify');
+document.querySelector('.s-bulk-spam').onclick=()=>{if(confirm(`Mark ${selectedSenders().length} sender domain(s) as Spam? Protected domains will be skipped.`))bulkSetSenders(blockDomain,'Spam');};
+document.querySelector('.s-bulk-reset').onclick=()=>bulkSetSenders(resetDomain,'Reset');
+$('draftAll').onclick=()=>{const c=legitConvos();if(!c.length)return toast('No legit emails','s');c.forEach(x=>{if(!drafts[x.id])generateDraft(x.id);});};
+$('purgeAll').onclick=purgeAll;
+$('ckall').onchange=function(){$$('#list .rowck').forEach(c=>{c.checked=this.checked;c.closest('.card').classList.toggle('sel',this.checked);});updateSelBar();};
+$('archSel').onclick=()=>{const ids=selectedIds();if(!ids.length)return;$('ckall').checked=false;streamArchive(ids);};
+function selectedDomains(ids){return new Set(ids.map(id=>{const c=convos.find(x=>x.id===id);return c?domainOf(c._s):null;}).filter(Boolean));}
+$('flagSel').onclick=async()=>{
+  const ids=selectedIds();if(!ids.length)return;
+  if(!confirm(`Archive ${ids.length} message(s) and remember their senders as spam?`))return;
+  for(const d of selectedDomains(ids))await blockDomain(d);
+  $('ckall').checked=false;
   await streamArchive(ids);
-}
-
-// ═══════════════════ UTIL ═══════════════════
-function $(id) { return document.getElementById(id); }
-function $$(sel) { return [...document.querySelectorAll(sel)]; }
-function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function status(h) { $('status').innerHTML = h; }
-let _t; function toast(m, t='s') { const e=$('toast'); e.textContent=m; e.className=`show ${t==='s'?'ts':'te'}`; clearTimeout(_t); _t=setTimeout(()=>e.className='',3000); }
-
-// ═══════════════════ EVENTS ═══════════════════
-$$('.tab').forEach(t => t.onclick = () => {
-  $$('.tab').forEach(x => x.classList.remove('on'));
-  $$('.pane').forEach(x => x.classList.remove('on'));
-  t.classList.add('on');
-  $('p-'+t.dataset.t).classList.add('on');
-});
-
-$$('.st').forEach(s => s.onclick = () => {
-  filter = s.dataset.f;
-  $$('.st').forEach(x => x.classList.remove('on'));
-  s.classList.add('on');
-  render();
-});
-
-$('inbox').onchange = function() { inbox = this.value; fetchConvos(); };
-$('q').oninput = render;
-$('refresh').onclick = fetchConvos;
-
-$('ckall').onchange = function() {
-  $$('#list input[type=checkbox]').forEach(c => { c.checked = this.checked; c.closest('.er').classList.toggle('sel', this.checked); });
-  updateSelBtn();
 };
-
-$('arch-sel').onclick = () => {
-  const ids = $$('#list input:checked').map(c => c.dataset.id);
-  if (ids.length) { $('ckall').checked = false; streamArchive(ids); }
+$('muteSel').onclick=async()=>{
+  const ids=selectedIds();if(!ids.length)return;
+  const doms=selectedDomains(ids);
+  if(!confirm(`Auto-archive ${ids.length} message(s) and treat these ${doms.size} sender(s) as routine notifications from now on?`))return;
+  for(const d of doms)await muteDomain(d);
+  $('ckall').checked=false;
+  await streamArchive(ids);
 };
-
-$('nuke-j').onclick = () => {
-  const ids = convos.filter(c => c._cat==='Junk').map(c => c.id);
-  if (!ids.length) return toast('No junk','s');
-  streamArchive(ids);
+$('confirmAll').onclick=async()=>{
+  const f=$('rfilter').value;const q=$('rq').value.toLowerCase();
+  const vis=reviewConvos().filter(c=>(f==='all'||c._cat===f)&&(!q||(c.subject||'').toLowerCase().includes(q)||c._s.toLowerCase().includes(q)));
+  if(!vis.length)return toast('Nothing to archive','s');
+  if(!confirm(`Archive ${vis.length} flagged message(s) and remember their senders as spam?`))return;
+  for(const c of vis){await blockDomain(domainOf(c._s));}
+  await streamArchive(vis.map(c=>c.id));
 };
-
-$('nuke-p').onclick = () => {
-  const ids = convos.filter(c => c._cat==='Promo').map(c => c.id);
-  if (!ids.length) return toast('No promos','s');
-  streamArchive(ids);
-};
-
-$('ckall-s').onchange = function() { $$('#stbody input[type=checkbox]').forEach(c => c.checked = this.checked); updateUnsub(); };
-$('unsub-sel').onclick = async () => {
-  const emails = $$('#stbody input:checked').map(c => c.dataset.e);
-  for (const e of emails) await archiveSender(e);
-  $('ckall-s').checked = false; renderSenders();
-};
-$('clr-senders').onclick = () => { if(Object.keys(flagged).length && confirm('Clear all?')) { flagged={}; saveF(); renderSenders(); senderBadge(); }};
 
 // ═══════════════════ INIT ═══════════════════
-(async () => {
-  load(); renderSenders(); senderBadge();
+(async()=>{
+  $('apSw').classList.toggle('on',autopilot);$('apLbl').textContent=autopilot?'Autopilot on':'Autopilot off';$('apLbl').classList.toggle('on',autopilot);
   await loadInboxes();
-  await fetchConvos();
+  await fetchConvos(false);
+  if(autopilot){startPolling();runAutopilot();}
 })();
 </script>
 </body>

@@ -4,6 +4,9 @@
 # Dependencies
 node_modules/
 
+# Local sender allowlist / autopilot state (user data)
+data/
+
 # macOS
 .DS_Store
 
