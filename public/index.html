@@ -696,8 +696,8 @@ function renderSenders(){
       <td style="color:var(--mut);font-size:12px">${esc(r.lastSender||'')}</td>
       <td>
         <button class="b bg bx s-good" data-d="${esc(r.domain)}" ${r.state==='good'?'disabled':''}>Good</button>
-        <button class="b bv bx s-notify" data-d="${esc(r.domain)}" ${(prot||r.state==='notify')?'disabled':''} title="${prot?'Protected — can\\'t auto-archive':''}">Notify</button>
-        <button class="b bd bx s-spam" data-d="${esc(r.domain)}" ${(prot||r.state==='spam')?'disabled':''} title="${prot?'Protected — can\\'t mark spam':''}">Spam</button>
+        <button class="b bv bx s-notify" data-d="${esc(r.domain)}" ${(prot||r.state==='notify')?'disabled':''} title="${prot?'Protected — cannot auto-archive':''}">Notify</button>
+        <button class="b bd bx s-spam" data-d="${esc(r.domain)}" ${(prot||r.state==='spam')?'disabled':''} title="${prot?'Protected — cannot mark spam':''}">Spam</button>
         ${prot
           ? `<button class="b bh bx s-unprotect" data-d="${esc(r.domain)}">Unprotect</button>`
           : `<button class="b bh bx s-protect" data-d="${esc(r.domain)}" title="Never allow this domain to be marked spam">🛡 Protect</button>`}
